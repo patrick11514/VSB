@@ -179,14 +179,14 @@
 </script>
 
 <svelte:head>
-	<title>NMEA to GPX / KML Converter</title>
+	<title>NMEA to GPX</title>
 </svelte:head>
 
 <main
 	style="max-width: 1000px; margin: 20px auto; padding: 0 16px; font-family: sans-serif; color: #222;"
 >
 	<header style="border-bottom: 2px solid #ccc; padding-bottom: 12px; margin-bottom: 20px;">
-		<h1 style="margin: 0 0 6px 0; font-size: 1.6rem;">NMEA 0183 to GPX / KML Converter</h1>
+		<h1 style="margin: 0 0 6px 0; font-size: 1.6rem;">NMEA 0183 to GPX</h1>
 	</header>
 
 	<!-- Source Selection & Presets -->
@@ -599,63 +599,4 @@
 			></textarea>
 		</div>
 	</section>
-
-	<!-- Sample Points Table Preview -->
-	{#if filteredPoints.length > 0}
-		<section
-			style="background: #fff; border: 1px solid #ddd; padding: 14px; border-radius: 6px; margin-bottom: 30px;"
-		>
-			<h3 style="margin-top: 0; margin-bottom: 10px; font-size: 1.1rem;">
-				6. Sample Filtered Points (first {Math.min(filteredPoints.length, 15)} of {filteredPoints.length})
-			</h3>
-			<div style="overflow-x: auto;">
-				<table
-					style="width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left;"
-				>
-					<thead>
-						<tr style="background: #f1f5f9; border-bottom: 2px solid #cbd5e1;">
-							<th style="padding: 6px 8px;">#</th>
-							<th style="padding: 6px 8px;">Time (UTC)</th>
-							<th style="padding: 6px 8px;">Latitude</th>
-							<th style="padding: 6px 8px;">Longitude</th>
-							<th style="padding: 6px 8px;">Elevation</th>
-							<th style="padding: 6px 8px;">Fix</th>
-							<th style="padding: 6px 8px;">Sats</th>
-							<th style="padding: 6px 8px;">HDOP</th>
-							<th style="padding: 6px 8px;">Speed (m/s)</th>
-							<th style="padding: 6px 8px;">Course</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each filteredPoints.slice(0, 15) as pt, idx}
-							<tr
-								style="border-bottom: 1px solid #e2e8f0; background: {idx % 2 === 0
-									? '#ffffff'
-									: '#f8fafc'};"
-							>
-								<td style="padding: 6px 8px;">{idx + 1}</td>
-								<td style="padding: 6px 8px; font-family: monospace;"
-									>{pt.isoTime || pt.utcTime || '—'}</td
-								>
-								<td style="padding: 6px 8px; font-family: monospace;">{pt.lat.toFixed(6)}°</td>
-								<td style="padding: 6px 8px; font-family: monospace;">{pt.lon.toFixed(6)}°</td>
-								<td style="padding: 6px 8px;"
-									>{pt.ele !== undefined ? `${pt.ele.toFixed(1)} m` : '—'}</td
-								>
-								<td style="padding: 6px 8px;">{pt.fix || '—'}</td>
-								<td style="padding: 6px 8px;">{pt.satCount ?? pt.satellites.length ?? '—'}</td>
-								<td style="padding: 6px 8px;">{pt.hdop?.toFixed(2) ?? '—'}</td>
-								<td style="padding: 6px 8px;"
-									>{pt.speedMps !== undefined ? pt.speedMps.toFixed(2) : '—'}</td
-								>
-								<td style="padding: 6px 8px;"
-									>{pt.courseDeg !== undefined ? `${pt.courseDeg.toFixed(1)}°` : '—'}</td
-								>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-		</section>
-	{/if}
 </main>

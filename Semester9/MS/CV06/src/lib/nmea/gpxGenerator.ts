@@ -19,12 +19,9 @@ function escapeXml(unsafe: string): string {
 /**
  * Generates standard-compliant GPX 1.1 XML string from TrackPoint array.
  */
-export function generateGpx(
-	points: TrackPoint[],
-	config: GpxExportConfig = {}
-): string {
+export function generateGpx(points: TrackPoint[], config: GpxExportConfig = {}): string {
 	const trackName = escapeXml(config.trackName || 'Exported NMEA Track');
-	const creator = escapeXml(config.creator || 'VSB Mobile Systems NMEA Converter');
+	const creator = escapeXml(config.creator || 'Mobilní systémy');
 	const includeExtensions = config.includeExtensions ?? true;
 	const includeSatellites = config.includeSatellites ?? true;
 
@@ -40,7 +37,6 @@ export function generateGpx(
 			'"\n' +
 			'     xmlns="http://www.topografix.com/GPX/1/1"\n' +
 			'     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"\n' +
-			'     xmlns:nmea="http://moravec.cs.vsb.cz/nmea"\n' +
 			'     xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">'
 	);
 
