@@ -1,3 +1,8 @@
+"""
+features.py - Klasické extraktory příznaků počítačového vidění (Canny, Haar, HOG, Spatial LBP).
+Sdílené mezi DU01 a DU02 (včetně zpětné kompatibility pro .joblib modely).
+"""
+
 import cv2
 import numpy as np
 import skimage as ski
@@ -6,8 +11,8 @@ from sklearn.ensemble import ExtraTreesClassifier
 
 class EdgeExtractor:
     """
-    Classical Edge Detection extractor (Canny).
-    Can extract edge count / edge density and directly classify using a decision threshold.
+    Klasický extraktor hran (Canny).
+    Počítá počet/hustotu hranových pixelů a přímo klasifikuje podle prahu.
     """
 
     def __init__(
@@ -30,14 +35,9 @@ class EdgeExtractor:
         else:
             resized = img
 
-        if len(resized.shape) == 3:
-            gray = cv2.cvtColor(resized, cv2.COLOR_BGR2GRAY)
-        else:
-            gray = resized
-
+        gray = cv2.cvtColor(resized, cv2.COLOR_BGR2GRAY) if len(resized.shape) == 3 else resized
         blurred = cv2.GaussianBlur(gray, self.blur_ksize, 0)
-        edges = cv2.Canny(blurred, self.low_thresh, self.high_thresh)
-        return edges
+        return cv2.Canny(blurred, self.low_thresh, self.high_thresh)
 
     def extract_single(self, img):
         edges = self.compute_edge_map(img)
@@ -46,19 +46,16 @@ class EdgeExtractor:
         return np.array([count, density], dtype=np.float32)
 
     def transform(self, images):
-        features = [self.extract_single(img) for img in images]
-        return np.array(features, dtype=np.float32)
+        return np.array([self.extract_single(img) for img in images], dtype=np.float32)
 
     def predict(self, images):
         features = self.transform(images)
-        # Decision based on edge pixel count
         return (features[:, 0] > self.decision_thresh).astype(np.int32)
 
     def predict_proba(self, images):
         features = self.transform(images)
         counts = features[:, 0]
-        # Sigmoid-like probability centered around decision_thresh
-        # Scaling width by 150
+        # Sigmoidová aproximace pravděpodobnosti kolem rozhodovacího prahu pro výpočet ROC-AUC
         scale = 150.0
         z = (counts - self.decision_thresh) / scale
         probs_1 = 1.0 / (1.0 + np.exp(-np.clip(z, -15, 15)))
@@ -68,8 +65,8 @@ class EdgeExtractor:
 
 class HaarExtractor:
     """
-    Haar-like feature extractor using integral images and scikit-image.
-    Uses feature selection on an initial sample to select the top-K most discriminative features.
+    Extraktor Haar-like příznaků nad integrálním obrazem (scikit-image).
+    Vybere nejvýznamnějších K příznaků pomocí ExtraTreesClassifier.
     """
 
     def __init__(
@@ -85,9 +82,6 @@ class HaarExtractor:
         self.selected_types = None
 
     def fit(self, images, labels, max_samples_for_selection=500):
-        """
-        Extract candidate features on a subset and select the top n_features by tree importance.
-        """
         all_coords, all_types = ski.feature.haar_like_feature_coord(
             width=self.target_size[0],
             height=self.target_size[1],
@@ -100,24 +94,18 @@ class HaarExtractor:
         sub_imgs = [images[i] for i in indices]
         sub_labels = labels[indices]
 
-        # Compute full candidate features for subset
         X_sub = []
         for img in sub_imgs:
-            if len(img.shape) == 3:
-                gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-            else:
-                gray = img
+            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) if len(img.shape) == 3 else img
             gray = cv2.resize(gray, self.target_size, interpolation=cv2.INTER_AREA)
             ii = ski.transform.integral_image(gray)
             feat = ski.feature.haar_like_feature(
-                ii, 0, 0, ii.shape[0], ii.shape[1],
-                feature_type=self.feature_types,
+                ii, 0, 0, ii.shape[0], ii.shape[1], feature_type=self.feature_types
             )
             X_sub.append(feat)
 
         X_sub = np.array(X_sub, dtype=np.float32)
 
-        # Quick tree classifier to assess feature importance
         selector = ExtraTreesClassifier(n_estimators=100, random_state=42, n_jobs=-1)
         selector.fit(X_sub, sub_labels)
 
@@ -133,33 +121,23 @@ class HaarExtractor:
         if self.selected_coords is None:
             raise ValueError("HaarExtractor must be fitted with .fit() before transform!")
 
-        if len(img.shape) == 3:
-            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-        else:
-            gray = img
+        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) if len(img.shape) == 3 else img
         gray = cv2.resize(gray, self.target_size, interpolation=cv2.INTER_AREA)
         ii = ski.transform.integral_image(gray)
 
         feat = ski.feature.haar_like_feature(
-            ii,
-            0,
-            0,
-            ii.shape[0],
-            ii.shape[1],
+            ii, 0, 0, ii.shape[0], ii.shape[1],
             feature_type=self.selected_types,
             feature_coord=self.selected_coords,
         )
         return feat.astype(np.float32)
 
     def transform(self, images):
-        feats = [self.extract_single(img) for img in images]
-        return np.array(feats, dtype=np.float32)
+        return np.array([self.extract_single(img) for img in images], dtype=np.float32)
 
 
 class HOGExtractor:
-    """
-    Histogram of Oriented Gradients (HOG) extractor.
-    """
+    """Extraktor HOG (Histogram of Oriented Gradients)."""
 
     def __init__(
         self,
@@ -176,11 +154,7 @@ class HOGExtractor:
         self.block_norm = block_norm
 
     def extract_single(self, img):
-        if len(img.shape) == 3:
-            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-        else:
-            gray = img
-
+        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) if len(img.shape) == 3 else img
         if self.target_size is not None and (gray.shape[1], gray.shape[0]) != self.target_size:
             gray = cv2.resize(gray, self.target_size, interpolation=cv2.INTER_AREA)
 
@@ -194,21 +168,14 @@ class HOGExtractor:
         return feat.astype(np.float32)
 
     def transform(self, images):
-        feats = [self.extract_single(img) for img in images]
-        return np.array(feats, dtype=np.float32)
+        return np.array([self.extract_single(img) for img in images], dtype=np.float32)
 
     def compute_energy(self, img):
-        """Scalar sum of HOG features for thresholding benchmark."""
-        feat = self.extract_single(img)
-        return float(np.sum(feat))
+        return float(np.sum(self.extract_single(img)))
 
 
 class LBPExtractor:
-    """
-    Spatial Local Binary Patterns (Spatial LBP).
-    Divides the patch into grid cells, computes normalized uniform LBP histograms,
-    and concatenates them into a spatial texture vector.
-    """
+    """Prostorový extraktor LBP (Spatial Local Binary Patterns) na mřížce podoblastí."""
 
     def __init__(
         self,
@@ -224,12 +191,13 @@ class LBPExtractor:
         self.grid_shape = grid_shape
         self.method = method
 
-    def extract_single(self, img):
-        if len(img.shape) == 3:
-            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-        else:
-            gray = img
+    @property
+    def n_features(self):
+        n_bins = self.P + 2 if self.method == "uniform" else 2 ** self.P
+        return int(self.grid_shape[0] * self.grid_shape[1] * n_bins)
 
+    def extract_single(self, img):
+        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) if len(img.shape) == 3 else img
         if self.target_size is not None and (gray.shape[1], gray.shape[0]) != self.target_size:
             gray = cv2.resize(gray, self.target_size, interpolation=cv2.INTER_AREA)
 
@@ -255,10 +223,7 @@ class LBPExtractor:
         return np.concatenate(histograms).astype(np.float32)
 
     def transform(self, images):
-        feats = [self.extract_single(img) for img in images]
-        return np.array(feats, dtype=np.float32)
+        return np.array([self.extract_single(img) for img in images], dtype=np.float32)
 
     def compute_variance(self, img):
-        """Scalar texture variance for thresholding benchmark."""
-        feat = self.extract_single(img)
-        return float(np.var(feat))
+        return float(np.var(self.extract_single(img)))
