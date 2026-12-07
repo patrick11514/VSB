@@ -1,0 +1,3 @@
+variant,train_samples,acc,precision,recall,f1,auc,errors
+baseline_no_gan,3365,0.9249,0.8083,1.0,0.894,0.9953,101
+gan_augmented_cars,4365,0.7939,0.606,1.0,0.7547,0.9794,277

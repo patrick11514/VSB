@@ -1,0 +1,11 @@
+{
+  "adapter": "detector",
+  "du": "DU04",
+  "name": "ssdlite320_mobilenet_v3_large (ios>=0.22)",
+  "backend": "ssd",
+  "weights": "ssdlite320_mobilenet_v3_large",
+  "conf_thresh": 0.25,
+  "imgsz": 640,
+  "mapping_mode": "ios",
+  "overlap_thresh": 0.22
+}

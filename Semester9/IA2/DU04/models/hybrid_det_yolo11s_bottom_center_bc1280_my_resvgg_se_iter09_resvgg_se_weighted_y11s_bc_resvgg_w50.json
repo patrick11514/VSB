@@ -1,0 +1,11 @@
+{
+  "adapter": "hybrid",
+  "du": "DU04",
+  "name": "Hybrid (det_yolo11s_bottom_center_bc1280 + my_resvgg_se_iter09_resvgg_se, weighted a=0.5)",
+  "detector": "DU04/models/det_yolo11s_bottom_center_bc1280.json",
+  "classifier": "DU03/models/my_resvgg_se_iter09_resvgg_se.pt",
+  "strategy": "weighted",
+  "alpha": 0.5,
+  "gate_low": 0.25,
+  "gate_high": 0.75
+}

@@ -1,0 +1,9 @@
+{
+  "adapter": "segmentation",
+  "du": "DU04",
+  "name": "yolo_seg (fill>=0.2)",
+  "backend": "yolo_seg",
+  "weights": "yolo11n-seg.pt",
+  "conf_thresh": 0.25,
+  "fill_thresh": 0.2
+}

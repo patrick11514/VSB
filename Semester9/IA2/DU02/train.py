@@ -29,7 +29,7 @@ for p in (PROJECT_ROOT, DU02_DIR):
 
 from common.dataset import get_dataloaders, load_train_data
 from common.device import get_device, print_device_info, seed_everything
-from common.features import LBPExtractor
+from common.features import CombinedFeatureExtractor, EdgeExtractor, HaarExtractor, HOGExtractor, LBPExtractor
 from common.metrics import log_experiment, plot_training_curves, write_leaderboard
 from common.models_base import UnifiedTorchPackage
 from DU02.src.models import build_model
@@ -243,7 +243,68 @@ def get_default_configs(dropout_override=None, augment_override=None):
             "lr": 0.001,
             "augment": "none",
             "is_feature": True,
+            "feature_type": "lbp",
             "description": "Model_0 from C03 (MLP over Spatial LBP 160-D)",
+        },
+        {
+            "name": "mlp_lbp_bn",
+            "filename": "mlp_lbp_bn.pt",
+            "arch": "model_0_bn",
+            "img_size": None,
+            "color_mode": "gray",
+            "in_features": 160,
+            "model_kwargs": {"hidden1": 128, "hidden2": 64, "dropout": 0.3},
+            "optimizer": "adamw",
+            "lr": 0.001,
+            "augment": "none",
+            "is_feature": True,
+            "feature_type": "lbp",
+            "description": "Feature MLP + BatchNorm over Spatial LBP (160-D)",
+        },
+        {
+            "name": "mlp_hog",
+            "filename": "mlp_hog.pt",
+            "arch": "model_0_bn",
+            "img_size": None,
+            "color_mode": "gray",
+            "in_features": 1764,
+            "model_kwargs": {"hidden1": 128, "hidden2": 64, "dropout": 0.35},
+            "optimizer": "adamw",
+            "lr": 0.001,
+            "augment": "none",
+            "is_feature": True,
+            "feature_type": "hog",
+            "description": "Feature MLP + BatchNorm over HOG (1764-D)",
+        },
+        {
+            "name": "mlp_haar",
+            "filename": "mlp_haar.pt",
+            "arch": "model_0_bn",
+            "img_size": None,
+            "color_mode": "gray",
+            "in_features": 150,
+            "model_kwargs": {"hidden1": 64, "hidden2": 32, "dropout": 0.25},
+            "optimizer": "adamw",
+            "lr": 0.001,
+            "augment": "none",
+            "is_feature": True,
+            "feature_type": "haar",
+            "description": "Feature MLP + BatchNorm over Haar-like (150-D)",
+        },
+        {
+            "name": "mlp_lbp_hog_edge",
+            "filename": "mlp_lbp_hog_edge.pt",
+            "arch": "model_0_bn",
+            "img_size": None,
+            "color_mode": "gray",
+            "in_features": 1926,
+            "model_kwargs": {"hidden1": 128, "hidden2": 64, "dropout": 0.35},
+            "optimizer": "adamw",
+            "lr": 0.001,
+            "augment": "none",
+            "is_feature": True,
+            "feature_type": "lbp_hog_edge",
+            "description": "Feature MLP + BatchNorm over Combined LBP+HOG+Canny (1926-D)",
         },
     ]
 
@@ -298,14 +359,32 @@ def main():
         scaler = None
 
         if is_feature:
-            # Varianta nad extrahovanými Spatial LBP příznaky (bez syrových pixelů)
-            raw_images, raw_labels, _ = load_train_data(args.train_dir, target_size=(64, 64))
+            # Varianta nad extrahovanými klasickými příznaky (LBP / HOG / Haar / kombinace - bez CNN)
+            raw_images, raw_labels, _ = load_train_data(args.train_dir, target_size=(80, 80))
             train_idx, val_idx = train_test_split(
                 np.arange(len(raw_images)), test_size=0.20, random_state=args.seed, stratify=raw_labels
             )
-            extractor = LBPExtractor(target_size=(64, 64), P=8, R=1, grid_shape=(4, 4))
-            X_train_f = extractor.transform([raw_images[i] for i in train_idx])
-            X_val_f = extractor.transform([raw_images[i] for i in val_idx])
+            train_imgs_raw = [raw_images[i] for i in train_idx]
+            val_imgs_raw = [raw_images[i] for i in val_idx]
+            ftype = cfg.get("feature_type", "lbp").lower()
+
+            if ftype == "hog":
+                extractor = HOGExtractor(target_size=(64, 64))
+            elif ftype == "haar":
+                extractor = HaarExtractor(target_size=(16, 16), n_features=150)
+                extractor.fit(train_imgs_raw, raw_labels[train_idx], max_samples_for_selection=600)
+            elif ftype == "lbp_hog_edge":
+                extractor = CombinedFeatureExtractor([
+                    LBPExtractor(target_size=(64, 64), P=8, R=1, grid_shape=(4, 4)),
+                    HOGExtractor(target_size=(64, 64)),
+                    EdgeExtractor(decision_thresh=400, target_size=(200, 200)),
+                ])
+            else:
+                extractor = LBPExtractor(target_size=(64, 64), P=8, R=1, grid_shape=(4, 4))
+
+            X_train_f = extractor.transform(train_imgs_raw)
+            X_val_f = extractor.transform(val_imgs_raw)
+            cfg["in_features"] = int(X_train_f.shape[1])
 
             scaler = StandardScaler()
             X_train_s = scaler.fit_transform(X_train_f)

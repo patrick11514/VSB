@@ -1,0 +1,11 @@
+{
+  "adapter": "detector",
+  "du": "DU04",
+  "name": "fasterrcnn_resnet50_fpn_v2 (ios>=0.22)",
+  "backend": "fasterrcnn",
+  "weights": "fasterrcnn_resnet50_fpn_v2",
+  "conf_thresh": 0.3,
+  "imgsz": 640,
+  "mapping_mode": "ios",
+  "overlap_thresh": 0.22
+}

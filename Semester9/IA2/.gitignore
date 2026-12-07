@@ -4,6 +4,7 @@ env
 *.pt
 *.pth
 *.onnx
+*.onnx.data
 *.zip
 train_images
 test_images
@@ -12,8 +13,6 @@ data/test_images
 data/yolo_dataset
 data/gan_train_data
 DU07/generated_data
-results
-experiments
 runs
 __pycache__/
 *.pyc

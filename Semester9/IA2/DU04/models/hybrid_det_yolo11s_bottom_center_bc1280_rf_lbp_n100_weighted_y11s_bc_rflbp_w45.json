@@ -1,0 +1,11 @@
+{
+  "adapter": "hybrid",
+  "du": "DU04",
+  "name": "Hybrid (det_yolo11s_bottom_center_bc1280 + rf_lbp_n100, weighted a=0.45)",
+  "detector": "DU04/models/det_yolo11s_bottom_center_bc1280.json",
+  "classifier": "DU01/models/rf_lbp_n100.joblib",
+  "strategy": "weighted",
+  "alpha": 0.45,
+  "gate_low": 0.25,
+  "gate_high": 0.75
+}

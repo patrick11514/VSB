@@ -449,15 +449,25 @@ class SegmentationAdapter(BaseParkingAdapter):
                     })
         else:
             rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-            inp = self._tx(rgb).unsqueeze(0).to(self.device)
+            max_side = int(self.spec.get("max_side", 960))
+            if max(h, w) > max_side:
+                scale = max_side / float(max(h, w))
+                rgb_in = cv2.resize(rgb, (int(round(w * scale)), int(round(h * scale))), interpolation=cv2.INTER_AREA)
+            else:
+                rgb_in = rgb
+            inp = self._tx(rgb_in).unsqueeze(0).to(self.device)
             with torch.no_grad():
                 logits = self.model(inp)["out"][0]
                 probs_map = torch.softmax(logits, dim=0)
-                veh_prob = torch.zeros((h, w), device=self.device, dtype=torch.float32)
+                sh, sw = probs_map.shape[1], probs_map.shape[2]
+                veh_prob = torch.zeros((sh, sw), device=self.device, dtype=torch.float32)
                 for cid in self.vehicle_classes:
                     if cid < probs_map.shape[0]:
                         veh_prob = torch.maximum(veh_prob, probs_map[cid])
-                seg_mask = (veh_prob.detach().cpu().numpy() >= 0.40).astype(np.float32)
+                veh_np = veh_prob.detach().cpu().numpy()
+                if (sh, sw) != (h, w):
+                    veh_np = cv2.resize(veh_np, (w, h), interpolation=cv2.INTER_LINEAR)
+                seg_mask = (veh_np >= 0.40).astype(np.float32)
 
         probs, preds = segmask_to_slot_scores(seg_mask, coords, fill_thresh=self.fill_thresh)
         latency_ms = (time.perf_counter() - t0) * 1000.0

@@ -1,0 +1,11 @@
+{
+  "adapter": "hybrid",
+  "du": "DU04",
+  "name": "Hybrid (seg_deeplabv3_resnet50 + my_resvgg_se_iter09_resvgg_se, weighted a=0.4)",
+  "detector": "DU04/models/seg_deeplabv3_resnet50.json",
+  "classifier": "DU03/models/my_resvgg_se_iter09_resvgg_se.pt",
+  "strategy": "weighted",
+  "alpha": 0.4,
+  "gate_low": 0.25,
+  "gate_high": 0.75
+}

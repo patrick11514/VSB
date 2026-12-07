@@ -45,7 +45,7 @@ def main():
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--lr", type=float, default=5e-4)
     parser.add_argument("--weight-decay", type=float, default=0.05)
-    parser.add_argument("--augment", default="strong", choices=["none", "basic", "strong"])
+    parser.add_argument("--augment", default="daynight", choices=["none", "basic", "strong", "weather", "daynight"])
     parser.add_argument("--pretrained", action="store_true")
     parser.add_argument("--freeze-backbone", action="store_true")
     parser.add_argument("--export-onnx", action="store_true")
@@ -112,6 +112,7 @@ def main():
 
     history = {"train_loss": [], "train_acc": [], "val_loss": [], "val_acc": [], "val_f1": []}
     best_val_f1 = -1.0
+    best_val_loss = float("inf")
     best_state = None
     best_epoch = 0
     t0 = time.time()
@@ -159,8 +160,12 @@ def main():
         history["val_f1"].append(va_f1)
 
         mark = ""
-        if va_f1 > best_val_f1:
+        is_better = (va_f1 > best_val_f1 + 1e-6) or (
+            abs(va_f1 - best_val_f1) <= 1e-6 and va_l < best_val_loss
+        )
+        if is_better:
             best_val_f1 = va_f1
+            best_val_loss = va_l
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
             best_epoch = epoch + 1
             mark = " [BEST]"

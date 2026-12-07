@@ -1,0 +1,9 @@
+{
+  "adapter": "segmentation",
+  "du": "DU04",
+  "name": "deeplabv3_resnet50 (fill>=0.2)",
+  "backend": "deeplabv3_resnet50",
+  "weights": "deeplabv3_resnet50",
+  "conf_thresh": 0.25,
+  "fill_thresh": 0.2
+}

@@ -1,0 +1,17 @@
+iter,run_id,arch,params,img_size,norm,augment,loss,epochs,best_epoch,train_acc,val_acc,test_acc,test_prec,test_rec,test_f1,test_auc,fp,fn,errors,d_acc_pct,fixed_slots,regressed_slots,frame_ms,train_time_sec
+1,my_small_cnn_iter01_noaug,my_small_cnn,93730,64,bn,none,ce,15,13,1.0,1.0,0.6711,0.4908,1.0,0.6584,0.7408,442,0,442,0.0,0,0,20.47,19.25
+2,my_small_cnn_iter02_basic,my_small_cnn,93730,64,bn,basic,ce,15,13,1.0,1.0,0.7433,0.5525,1.0,0.7118,0.83,345,0,345,7.22,99,2,20.86,20.26
+3,my_small_cnn_iter03_strong,my_small_cnn,93730,64,bn,strong,ce,20,19,1.0,1.0,0.782,0.5925,1.0,0.7441,0.924,293,0,293,3.87,63,11,20.66,35.48
+4,my_small_cnn_iter04_weather,my_small_cnn,93730,64,bn,weather,ce,20,14,0.9961,1.0,0.8237,0.6425,1.0,0.7824,0.9524,237,0,237,4.17,57,1,20.8,44.96
+5,my_vgg_iter05_vgg,my_vgg,353378,64,bn,weather,ce,20,5,0.9973,1.0,0.8214,0.6396,1.0,0.7802,0.9976,240,0,240,-0.22,11,14,22.21,55.64
+6,my_resnet_iter06_resnet,my_resnet,1226914,64,bn,weather,ce,20,8,0.9944,1.0,0.8192,0.6368,1.0,0.7781,0.9077,243,0,243,-0.22,10,13,24.44,84.77
+7,my_inception_iter07_inception_dn,my_inception,47882,64,bn,daynight,ce,20,4,0.9462,1.0,0.8891,0.7417,0.9977,0.8509,0.9266,148,1,149,6.99,98,4,21.96,55.71
+8,my_depthwise_iter08_depthwise_gn_focal,my_depthwise,47810,64,gn,daynight,focal,20,10,0.9854,0.9917,0.8504,0.68,0.9977,0.8088,0.9856,200,1,201,-3.87,142,194,21.69,43.88
+9,my_resvgg_se_iter09_resvgg_se,my_resvgg_se,950434,80,bn,daynight,label_smooth,25,18,0.9976,1.0,0.9554,0.8781,0.9977,0.9341,0.9991,59,1,60,10.49,154,13,25.36,70.97
+10,my_res_inception_iter10_res_inception,my_res_inception,175994,80,gn,daynight,weighted_ce,25,12,0.9926,0.9715,0.8356,0.6599,0.993,0.7929,0.9884,218,3,221,-11.98,10,171,33.48,128.56
+11,my_dual_branch_iter11_dual_branch,my_dual_branch,601970,80,gn,daynight,label_smooth,25,20,0.7777,0.9596,0.811,0.6268,0.9977,0.7699,0.9864,253,1,254,-2.46,35,68,26.25,102.44
+12,my_convnext_mini_iter12_convnext,my_convnext_mini,491474,80,gn,daynight,label_smooth,25,16,0.9923,0.9786,0.8132,0.6292,1.0,0.7724,0.9918,251,0,251,0.22,143,140,33.85,112.34
+13,tl_resnet18_iter13_tl_resnet18,tl_resnet18,11177538,96,bn,daynight,label_smooth,15,15,0.9997,1.0,0.9018,0.7644,0.9977,0.8656,0.9993,131,1,132,8.85,202,83,26.36,84.71
+14,my_res_inception_iter14_res_inception_bn,my_res_inception,175994,80,bn,daynight,label_smooth,25,22,0.9976,0.9834,0.8318,0.6534,1.0,0.7904,0.9987,226,0,226,-6.99,54,148,33.11,143.79
+15,my_dual_branch_iter15_dual_branch_bn,my_dual_branch,601970,80,bn,daynight,label_smooth,25,14,0.9964,0.9988,0.8214,0.6396,1.0,0.7802,0.9865,240,0,240,-1.04,69,83,25.61,101.1
+16,my_resvgg_se_iter16_tuned96,my_resvgg_se,950434,96,bn,daynight,label_smooth,30,23,0.9988,1.0,0.9033,0.7662,1.0,0.8676,0.9993,130,0,130,8.18,147,37,34.47,175.83

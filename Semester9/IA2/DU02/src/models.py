@@ -108,9 +108,31 @@ class MLP_Deep(nn.Module):
         return self.layers(x)
 
 
+class Model_0_BN(nn.Module):
+    """Feature-based MLP s BatchNorm1d + Dropout pro extrahované příznaky (LBP, HOG, Haar, kombinace)."""
+
+    def __init__(self, in_features, hidden1=128, hidden2=64, dropout=0.3, num_classes=2):
+        super().__init__()
+        self.layers = nn.Sequential(
+            nn.Linear(in_features, hidden1),
+            nn.BatchNorm1d(hidden1),
+            nn.ReLU(),
+            nn.Dropout(dropout),
+            nn.Linear(hidden1, hidden2),
+            nn.BatchNorm1d(hidden2),
+            nn.ReLU(),
+            nn.Dropout(dropout * 0.5),
+            nn.Linear(hidden2, num_classes),
+        )
+
+    def forward(self, x):
+        return self.layers(x)
+
+
 ARCH_REGISTRY = {
     "linear": LinearClassifier,
     "model_0": Model_0,
+    "model_0_bn": Model_0_BN,
     "mlp_feature": Model_0,
     "model_1": Model_1,
     "mlp_small": Model_1,

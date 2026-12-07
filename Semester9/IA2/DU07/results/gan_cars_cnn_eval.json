@@ -1,0 +1,10 @@
+{
+  "cnn_model": "my_resvgg_se_iter09_resvgg_se.pt",
+  "cnn_name": "CNN my_resvgg_se_iter09_resvgg_se (80x80)",
+  "num_generated_cars": 1000,
+  "classified_as_full_count": 999,
+  "classified_as_full_pct": 99.9,
+  "high_conf_ge_080_pct": 99.4,
+  "mean_p_full": 0.9589,
+  "median_p_full": 0.9652
+}

@@ -1,0 +1,11 @@
+{
+  "adapter": "detector",
+  "du": "DU04",
+  "name": "fasterrcnn_mobilenet_v3_large_fpn (ios>=0.22)",
+  "backend": "fasterrcnn",
+  "weights": "fasterrcnn_mobilenet_v3_large_fpn",
+  "conf_thresh": 0.25,
+  "imgsz": 640,
+  "mapping_mode": "ios",
+  "overlap_thresh": 0.22
+}

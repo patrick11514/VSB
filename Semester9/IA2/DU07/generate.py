@@ -109,15 +109,20 @@ def main():
     seed_everything(args.seed)
     device = get_device(args.device)
 
+    free_paths, full_paths = [], []
     if args.conditional:
         ckpt = os.path.join(args.models_dir, "dcgan_conditional.pt")
-        free_paths = generate_from_checkpoint(ckpt, args.num_free, os.path.join(args.output_dir, "free"), 0, args.min_d_score, device=device)
-        full_paths = generate_from_checkpoint(ckpt, args.num_full, os.path.join(args.output_dir, "full"), 1, args.min_d_score, device=device)
+        if args.num_free > 0:
+            free_paths = generate_from_checkpoint(ckpt, args.num_free, os.path.join(args.output_dir, "free"), 0, args.min_d_score, device=device)
+        if args.num_full > 0:
+            full_paths = generate_from_checkpoint(ckpt, args.num_full, os.path.join(args.output_dir, "full"), 1, args.min_d_score, device=device)
     else:
-        free_ckpt = os.path.join(args.models_dir, "dcgan_free.pt")
-        full_ckpt = os.path.join(args.models_dir, "dcgan_full.pt")
-        free_paths = generate_from_checkpoint(free_ckpt, args.num_free, os.path.join(args.output_dir, "free"), 0, args.min_d_score, device=device)
-        full_paths = generate_from_checkpoint(full_ckpt, args.num_full, os.path.join(args.output_dir, "full"), 1, args.min_d_score, device=device)
+        if args.num_free > 0:
+            free_ckpt = os.path.join(args.models_dir, "dcgan_free.pt")
+            free_paths = generate_from_checkpoint(free_ckpt, args.num_free, os.path.join(args.output_dir, "free"), 0, args.min_d_score, device=device)
+        if args.num_full > 0:
+            full_ckpt = os.path.join(args.models_dir, "dcgan_full.pt")
+            full_paths = generate_from_checkpoint(full_ckpt, args.num_full, os.path.join(args.output_dir, "full"), 1, args.min_d_score, device=device)
 
     print(f"Generated {len(free_paths)} free + {len(full_paths)} full synthetic patches -> '{args.output_dir}/'")
 

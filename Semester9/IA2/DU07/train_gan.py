@@ -11,9 +11,15 @@ Příklady:
 """
 
 import argparse
+import glob
+import json
 import os
 import sys
 import time
+import cv2
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 import torch
 import torch.nn as nn
@@ -79,6 +85,7 @@ def train_single_class_dcgan(
 
     print(f"\n--- Training DCGAN for class '{class_name}' ({len(ds)} patches, {args.epochs} epochs) ---")
     t0 = time.time()
+    hist_d, hist_g = [], []
     for epoch in range(1, args.epochs + 1):
         d_losses, g_losses = [], []
         for real_imgs, _ in loader:
@@ -111,13 +118,51 @@ def train_single_class_dcgan(
             d_losses.append(loss_d.item())
             g_losses.append(loss_g.item())
 
+        mean_d = float(np.mean(d_losses))
+        mean_g = float(np.mean(g_losses))
+        hist_d.append(mean_d)
+        hist_g.append(mean_g)
+
         if epoch == 1 or epoch % args.save_every == 0 or epoch == args.epochs:
-            print(f"  Epoch [{epoch:3d}/{args.epochs:3d}] D_loss={np.mean(d_losses):.4f} | G_loss={np.mean(g_losses):.4f}")
+            print(f"  Epoch [{epoch:3d}/{args.epochs:3d}] D_loss={mean_d:.4f} | G_loss={mean_g:.4f}")
             with torch.no_grad():
                 netG.eval()
                 samples = netG(fixed_noise)
                 netG.train()
             save_sample_grid(samples, os.path.join(args.results_dir, f"samples_{class_name}_ep{epoch:03d}.png"))
+
+    train_sec = round(time.time() - t0, 2)
+    # Vykreslení a uložení křivek učení G a D
+    fig, ax = plt.subplots(figsize=(9, 4.5))
+    ep_arr = np.arange(1, len(hist_d) + 1)
+    ax.plot(ep_arr, hist_d, label="Discriminator Loss (D)", linewidth=2)
+    ax.plot(ep_arr, hist_g, label="Generator Loss (G)", linewidth=2)
+    ax.set_title(f"DU07 DCGAN Training Losses ({class_name}, {len(ds)} images)")
+    ax.set_xlabel("Epoch")
+    ax.set_ylabel("BCEWithLogitsLoss")
+    ax.grid(True, linestyle="--", alpha=0.5)
+    ax.legend()
+    plt.tight_layout()
+    plt.savefig(os.path.join(args.results_dir, f"dcgan_losses_{class_name}.png"), dpi=200)
+    plt.close()
+
+    with open(os.path.join(args.results_dir, f"dcgan_log_{class_name}.json"), "w") as f:
+        json.dump(
+            {
+                "class_name": class_name,
+                "num_images": len(ds),
+                "epochs": args.epochs,
+                "lr": args.lr,
+                "nz": args.nz,
+                "ngf": args.ngf,
+                "ndf": args.ndf,
+                "train_time_sec": train_sec,
+                "d_loss": [round(x, 4) for x in hist_d],
+                "g_loss": [round(x, 4) for x in hist_g],
+            },
+            f,
+            indent=2,
+        )
 
     ckpt_path = os.path.join(args.models_dir, f"dcgan_{class_name}.pt")
     torch.save(
@@ -132,7 +177,7 @@ def train_single_class_dcgan(
         },
         ckpt_path,
     )
-    print(f"Saved DCGAN checkpoint -> '{ckpt_path}' ({time.time() - t0:.1f}s)")
+    print(f"Saved DCGAN checkpoint -> '{ckpt_path}' ({train_sec:.1f}s)")
 
 
 def train_conditional_dcgan(images: list, labels: np.ndarray, args, device: torch.device):
@@ -238,14 +283,34 @@ def main():
     print_device_info(device)
     print("=" * 75)
 
-    images, labels, _ = load_train_data(data_dir, target_size=(64, 64))
+    has_subdirs = os.path.isdir(os.path.join(data_dir, "free")) and os.path.isdir(os.path.join(data_dir, "full"))
+    if has_subdirs:
+        images, labels, _ = load_train_data(data_dir, target_size=(64, 64))
+    else:
+        # Oficiální GAN-TRAIN-DATA-PARKING.zip obsahuje plochou složku výřezů obsazených aut (třída full = 1)
+        flat_files = []
+        for ext in ("*.png", "*.jpg", "*.jpeg", "*.bmp"):
+            flat_files.extend(glob.glob(os.path.join(data_dir, ext)))
+        flat_files = sorted(flat_files)
+        if not flat_files:
+            raise FileNotFoundError(f"No images found in '{data_dir}'.")
+        images = []
+        for p in flat_files:
+            im = cv2.imread(p)
+            if im is not None:
+                images.append(cv2.resize(im, (64, 64), interpolation=cv2.INTER_AREA))
+        labels = np.ones(len(images), dtype=np.int64)
+        print(f"Loaded {len(images)} flat car patches from '{data_dir}' (class='full').")
+
     if args.conditional:
+        if not has_subdirs:
+            raise ValueError("--conditional requires both 'free/' and 'full/' subdirectories.")
         train_conditional_dcgan(images, labels, args, device)
     else:
-        if args.target_class in ("free", "both"):
+        if args.target_class in ("free", "both") and np.any(labels == 0):
             free_imgs = [img for img, lbl in zip(images, labels) if lbl == 0]
             train_single_class_dcgan("free", free_imgs, args, device)
-        if args.target_class in ("full", "both"):
+        if args.target_class in ("full", "both") and np.any(labels == 1):
             full_imgs = [img for img, lbl in zip(images, labels) if lbl == 1]
             train_single_class_dcgan("full", full_imgs, args, device)
 

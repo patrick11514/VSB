@@ -10,6 +10,7 @@ Příklady:
 """
 
 import argparse
+import json
 import os
 import sys
 import time
@@ -75,8 +76,9 @@ def main():
     parser.add_argument("--scheduler", default="cosine", choices=["cosine", "plateau", "none"])
     parser.add_argument("--loss", default="ce", choices=["ce", "weighted_ce", "focal", "label_smooth"])
     parser.add_argument("--dropout", type=float, default=0.25)
-    parser.add_argument("--norm", default="bn", choices=["bn", "gn", "none"])
-    parser.add_argument("--augment", default="basic", choices=["none", "basic", "strong"])
+    parser.add_argument("--norm", default="bn", choices=["bn", "gn", "in", "none"])
+    parser.add_argument("--augment", default="basic", choices=["none", "basic", "strong", "weather", "daynight"])
+    parser.add_argument("--mixup", type=float, default=0.0, help="Mixup Beta(alpha, alpha) regularizace (0 = vypnuto).")
     parser.add_argument("--pretrained", action="store_true", help="Použít ImageNet váhy u tl_* architektur.")
     parser.add_argument("--freeze-backbone", action="store_true", help="Zmrazit extraktor příznaků u tl_* modelů.")
     parser.add_argument("--amp", action="store_true", help="Povolit smíšenou přesnost (autocast) na GPU.")
@@ -161,8 +163,9 @@ def main():
     use_amp = bool(args.amp and device.type == "cuda")
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp) if device.type == "cuda" else None
 
-    history = {"train_loss": [], "train_acc": [], "val_loss": [], "val_acc": [], "val_f1": []}
+    history = {"train_loss": [], "train_acc": [], "val_loss": [], "val_acc": [], "val_f1": [], "lr": []}
     best_val_f1 = -1.0
+    best_val_loss = float("inf")
     best_state = None
     best_epoch = 0
     t0 = time.time()
@@ -174,16 +177,26 @@ def main():
             x = x.to(device, non_blocking=True)
             y = y.to(device, non_blocking=True)
             optimizer.zero_grad()
+
+            use_mixup = args.mixup > 0.0 and x.size(0) > 1
+            if use_mixup:
+                lam = float(np.random.beta(args.mixup, args.mixup))
+                perm = torch.randperm(x.size(0), device=device)
+                x_in = lam * x + (1.0 - lam) * x[perm]
+                y_b = y[perm]
+            else:
+                x_in = x
+
             if use_amp and scaler is not None:
                 with torch.amp.autocast("cuda"):
-                    out = model(x)
-                    loss = criterion(out, y)
+                    out = model(x_in)
+                    loss = (lam * criterion(out, y) + (1.0 - lam) * criterion(out, y_b)) if use_mixup else criterion(out, y)
                 scaler.scale(loss).backward()
                 scaler.step(optimizer)
                 scaler.update()
             else:
-                out = model(x)
-                loss = criterion(out, y)
+                out = model(x_in)
+                loss = (lam * criterion(out, y) + (1.0 - lam) * criterion(out, y_b)) if use_mixup else criterion(out, y)
                 loss.backward()
                 optimizer.step()
 
@@ -210,6 +223,7 @@ def main():
         epoch_va_loss = va_loss / max(len(va_targets), 1)
         va_acc = accuracy_score(va_targets, va_preds)
         va_f1 = f1_score(va_targets, va_preds, zero_division=0)
+        cur_lr = float(optimizer.param_groups[0]["lr"])
 
         if isinstance(scheduler, optim.lr_scheduler.ReduceLROnPlateau):
             scheduler.step(va_f1)
@@ -221,6 +235,7 @@ def main():
         history["val_loss"].append(epoch_va_loss)
         history["val_acc"].append(va_acc)
         history["val_f1"].append(va_f1)
+        history["lr"].append(cur_lr)
 
         if writer is not None:
             writer.add_scalar("Loss/train", epoch_tr_loss, epoch + 1)
@@ -228,16 +243,21 @@ def main():
             writer.add_scalar("Acc/train", epoch_tr_acc, epoch + 1)
             writer.add_scalar("Acc/val", va_acc, epoch + 1)
             writer.add_scalar("F1/val", va_f1, epoch + 1)
+            writer.add_scalar("LR", cur_lr, epoch + 1)
 
         mark = ""
-        if va_f1 > best_val_f1:
+        is_better = (va_f1 > best_val_f1 + 1e-6) or (
+            abs(va_f1 - best_val_f1) <= 1e-6 and epoch_va_loss < best_val_loss
+        )
+        if is_better:
             best_val_f1 = va_f1
+            best_val_loss = epoch_va_loss
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
             best_epoch = epoch + 1
             mark = " [BEST]"
 
         print(
-            f"  Epoch [{epoch + 1:2d}/{args.epochs:2d}] "
+            f"  Epoch [{epoch + 1:2d}/{args.epochs:2d}] LR={cur_lr:.2e} "
             f"TrLoss: {epoch_tr_loss:.4f} TrAcc: {epoch_tr_acc*100:.2f}% | "
             f"VaLoss: {epoch_va_loss:.4f} VaAcc: {va_acc*100:.2f}% VaF1: {va_f1:.4f}{mark}"
         )
@@ -314,6 +334,58 @@ def main():
             f"Errors={test_res['errors']} | {test_res['frame_latency_ms']:.1f} ms/frame"
         )
 
+    n_params = int(sum(p.numel() for p in model.parameters()))
+    runs_json_dir = os.path.join(args.results_dir, "runs")
+    os.makedirs(runs_json_dir, exist_ok=True)
+    run_summary = {
+        "run_id": run_id,
+        "model_file": pt_filename,
+        "arch": args.arch,
+        "params": n_params,
+        "config": {
+            "img_size": args.img_size,
+            "color_mode": color_mode,
+            "epochs": args.epochs,
+            "batch_size": args.batch_size,
+            "lr": args.lr,
+            "weight_decay": args.weight_decay,
+            "optimizer": args.optimizer,
+            "scheduler": args.scheduler,
+            "loss": args.loss,
+            "dropout": args.dropout,
+            "norm": args.norm,
+            "augment": args.augment,
+            "mixup": args.mixup,
+            "pretrained": args.pretrained,
+            "freeze_backbone": args.freeze_backbone,
+            "seed": args.seed,
+        },
+        "best_epoch": best_epoch,
+        "train_time_sec": round(train_time, 2),
+        "final_train_acc": round(float(history["train_acc"][best_epoch - 1]), 4) if best_epoch > 0 else 0.0,
+        "final_train_loss": round(float(history["train_loss"][best_epoch - 1]), 4) if best_epoch > 0 else 0.0,
+        "val_acc": round(val_acc, 4),
+        "val_f1": round(val_f1, 4),
+        "val_loss": round(float(history["val_loss"][best_epoch - 1]), 4) if best_epoch > 0 else 0.0,
+        "history": {k: [round(float(v), 5) for v in vals] for k, vals in history.items()},
+        "test": {
+            "accuracy": round(float(test_res["accuracy"]), 4),
+            "precision": round(float(test_res["precision"]), 4),
+            "recall": round(float(test_res["recall"]), 4),
+            "f1": round(float(test_res["f1"]), 4),
+            "auc": round(float(test_res["auc"]), 4),
+            "tp": int(test_res["tp"]),
+            "fp": int(test_res["fp"]),
+            "tn": int(test_res["tn"]),
+            "fn": int(test_res["fn"]),
+            "errors": int(test_res["errors"]),
+            "frame_latency_ms": round(float(test_res["frame_latency_ms"]), 2),
+            "fps": round(float(test_res["fps"]), 1),
+        } if test_res else None,
+    }
+    with open(os.path.join(runs_json_dir, f"{run_id}.json"), "w") as f:
+        json.dump(run_summary, f, indent=2)
+
     log_experiment({
         "du": "DU03",
         "model_file": pt_filename,
@@ -325,7 +397,7 @@ def main():
         "test_f1": round(test_res["f1"], 4) if test_res else "",
         "test_auc": round(test_res["auc"], 4) if test_res else "",
         "frame_ms": round(test_res["frame_latency_ms"], 2) if test_res else "",
-        "notes": f"lr={args.lr},ep={args.epochs},sz={args.img_size}",
+        "notes": f"lr={args.lr},ep={args.epochs},sz={args.img_size},aug={args.augment},norm={args.norm},loss={args.loss}",
     })
 
 

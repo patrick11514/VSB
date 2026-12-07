@@ -227,3 +227,23 @@ class LBPExtractor:
 
     def compute_variance(self, img):
         return float(np.var(self.extract_single(img)))
+
+
+class CombinedFeatureExtractor:
+    """Spojí více klasických extraktorů příznaků (např. LBP + HOG + Canny) do jednoho 1D vektoru."""
+
+    def __init__(self, extractors):
+        self.extractors = list(extractors)
+
+    @property
+    def n_features(self):
+        total = 0
+        for ext in self.extractors:
+            if hasattr(ext, "n_features"):
+                total += int(ext.n_features)
+        return total
+
+    def transform(self, images):
+        parts = [ext.transform(images) for ext in self.extractors]
+        return np.concatenate(parts, axis=1).astype(np.float32)
+

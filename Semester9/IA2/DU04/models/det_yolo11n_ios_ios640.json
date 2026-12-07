@@ -1,0 +1,11 @@
+{
+  "adapter": "detector",
+  "du": "DU04",
+  "name": "yolo11n (ios>=0.22)",
+  "backend": "ultralytics",
+  "weights": "yolo11n.pt",
+  "conf_thresh": 0.25,
+  "imgsz": 640,
+  "mapping_mode": "ios",
+  "overlap_thresh": 0.22
+}

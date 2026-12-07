@@ -1,0 +1,28 @@
+{
+  "du": "DU03",
+  "name": "CNN tl_resnet18_iter13_tl_resnet18 (96x96)",
+  "model_type": "cnn_onnx",
+  "arch": "tl_resnet18",
+  "img_size": [
+    96,
+    96
+  ],
+  "color_mode": "rgb",
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "input_shape": [
+    1,
+    3,
+    96,
+    96
+  ],
+  "uses_extractor": false
+}

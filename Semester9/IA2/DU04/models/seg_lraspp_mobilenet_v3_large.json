@@ -1,0 +1,9 @@
+{
+  "adapter": "segmentation",
+  "du": "DU04",
+  "name": "lraspp_mobilenet_v3_large (fill>=0.2)",
+  "backend": "lraspp_mobilenet_v3_large",
+  "weights": "lraspp_mobilenet_v3_large",
+  "conf_thresh": 0.25,
+  "fill_thresh": 0.2
+}

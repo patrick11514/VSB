@@ -1,0 +1,12 @@
+model_file,architecture,color_mode,augment,val_accuracy,val_precision,val_recall,val_f1,best_epoch,train_time_sec
+mlp_deep_rgb.pt,mlp_deep,rgb,none,1.0,1.0,1.0,1.0,3,10.57
+mlp_medium_rgb_aug.pt,mlp_medium,rgb,basic,1.0,1.0,1.0,1.0,14,14.2
+c03_model0_lbp.pt,model_0,gray,none,1.0,1.0,1.0,1.0,2,1.3
+mlp_lbp_bn.pt,model_0_bn,gray,none,1.0,1.0,1.0,1.0,2,1.47
+mlp_hog.pt,model_0_bn,gray,none,1.0,1.0,1.0,1.0,1,1.53
+mlp_lbp_hog_edge.pt,model_0_bn,gray,none,1.0,1.0,1.0,1.0,1,1.51
+mlp_medium_rgb.pt,mlp_medium,rgb,none,0.9988,1.0,0.996,0.998,14,10.44
+mlp_haar.pt,model_0_bn,gray,none,0.9988,1.0,0.996,0.998,4,1.48
+mlp_medium_gray.pt,mlp_medium,gray,none,0.9976,0.996,0.996,0.996,12,8.88
+c03_model1_small.pt,model_1,rgb,none,0.9964,1.0,0.9879,0.9939,9,11.45
+linear_baseline.pt,linear,rgb,none,0.9941,1.0,0.9798,0.9898,11,15.86

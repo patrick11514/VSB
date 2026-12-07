@@ -1,0 +1,6 @@
+model_file,model_name,test_accuracy,test_precision,test_recall,test_f1,test_auc,errors,frame_latency_ms,fps
+my_vit_p4_scratch.pt,ViT my_vit_p4_scratch (64x64),0.9487,0.8621,0.9977,0.9249,0.993,69,31.79,31.5
+timm_deit_tiny_pretrained.pt,ViT timm_deit_tiny_pretrained (224x224),0.8943,0.75,1.0,0.8571,0.9878,142,88.44,11.3
+my_vit_p8_scratch.pt,ViT my_vit_p8_scratch (64x64),0.8616,0.6967,0.9977,0.8205,0.9939,186,25.08,39.9
+timm_vit_tiny_pretrained.pt,ViT timm_vit_tiny_pretrained (224x224),0.7865,0.5975,1.0,0.748,0.9953,287,88.46,11.3
+my_conv_vit_convstem.pt,ViT my_conv_vit_convstem (64x64),0.7552,0.5642,1.0,0.7214,0.9577,329,22.07,45.3

@@ -199,6 +199,20 @@ def load_test_data(test_dir=None, coords_path=None, target_size=(80, 80)):
     return frames_data
 
 
+class AddGaussianNoise:
+    """Přidá jemný Gaussův šum (simulace nočního ISO šumu bezpečnostní kamery)."""
+
+    def __init__(self, std_range=(0.01, 0.08), p=0.4):
+        self.std_range = std_range
+        self.p = p
+
+    def __call__(self, tensor):
+        if torch.rand(1).item() < self.p:
+            std = float(torch.empty(1).uniform_(self.std_range[0], self.std_range[1]).item())
+            return tensor + torch.randn_like(tensor) * std
+        return tensor
+
+
 def get_norm_stats(color_mode="rgb", mean=None, std=None):
     """Vrátí statistiky pro normalizaci (ImageNet pro RGB nebo 0.5/0.5 pro šedotón)."""
     if mean is not None and std is not None:
@@ -239,14 +253,50 @@ def get_transforms(
         tx.append(transforms.RandomAffine(degrees=0, translate=(0.08, 0.08), scale=(0.90, 1.10)))
         if color_mode == "rgb":
             tx.append(transforms.ColorJitter(brightness=0.25, contrast=0.25, saturation=0.20, hue=0.05))
+    elif is_train and aug_level == "weather":
+        # Doménová augmentace simulující déšť, stíny, šero, odlesky asfaltu a rozmazání zadní řady
+        tx.append(transforms.RandomHorizontalFlip(p=0.5))
+        tx.append(transforms.RandomVerticalFlip(p=0.5))
+        tx.append(transforms.RandomRotation(degrees=18))
+        tx.append(transforms.RandomAffine(degrees=0, translate=(0.10, 0.10), scale=(0.85, 1.15), shear=8))
+        tx.append(transforms.RandomPerspective(distortion_scale=0.18, p=0.35))
+        if color_mode == "rgb":
+            tx.append(transforms.ColorJitter(brightness=0.45, contrast=0.45, saturation=0.35, hue=0.08))
+            tx.append(transforms.RandomGrayscale(p=0.25))
+            tx.append(transforms.RandomAutocontrast(p=0.25))
+        else:
+            tx.append(transforms.ColorJitter(brightness=0.45, contrast=0.45))
+        tx.append(transforms.RandomApply([transforms.GaussianBlur(kernel_size=3, sigma=(0.1, 1.5))], p=0.30))
+    elif is_train and aug_level == "daynight":
+        # Plná den/noc augmentace: extrémní ztmavení pro noční snímky (0.10x - 1.35x jas), kontrast, stíny a ISO šum
+        tx.append(transforms.RandomHorizontalFlip(p=0.5))
+        tx.append(transforms.RandomVerticalFlip(p=0.5))
+        tx.append(transforms.RandomRotation(degrees=15))
+        tx.append(transforms.RandomAffine(degrees=0, translate=(0.08, 0.08), scale=(0.88, 1.12), shear=6))
+        if color_mode == "rgb":
+            tx.append(
+                transforms.ColorJitter(
+                    brightness=(0.10, 1.35),
+                    contrast=(0.25, 1.50),
+                    saturation=(0.15, 1.40),
+                    hue=0.08,
+                )
+            )
+            tx.append(transforms.RandomGrayscale(p=0.25))
+        else:
+            tx.append(transforms.ColorJitter(brightness=(0.10, 1.35), contrast=(0.25, 1.50)))
+        tx.append(transforms.RandomApply([transforms.GaussianBlur(kernel_size=3, sigma=(0.1, 1.2))], p=0.25))
 
     tx.append(transforms.ToTensor())
+    if is_train and aug_level == "daynight":
+        tx.append(AddGaussianNoise(std_range=(0.005, 0.05), p=0.40))
     m, s = get_norm_stats(color_mode, mean=mean, std=std)
     tx.append(transforms.Normalize(mean=m, std=s))
 
-    if is_train and aug_level == "strong":
+    if is_train and aug_level in ("strong", "weather", "daynight"):
         # RandomErasing simuluje částečný zákryt (stín větve nebo sloupek)
-        tx.append(transforms.RandomErasing(p=0.2, scale=(0.02, 0.15)))
+        p_erase = 0.25 if aug_level in ("weather", "daynight") else 0.20
+        tx.append(transforms.RandomErasing(p=p_erase, scale=(0.02, 0.18)))
 
     return transforms.Compose(tx)
 
