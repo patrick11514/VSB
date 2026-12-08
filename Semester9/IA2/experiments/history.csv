@@ -199,3 +199,4 @@ timestamp,du,model_file,arch,tag,val_acc,val_f1,test_acc,test_f1,test_auc,frame_
 2026-12-07 14:28:48,DU02,mlp_medium_rgb.pt,mlp_medium,none,1.0,1.0,,,,,
 2026-12-07 14:29:01,DU03,my_resnet.pt,my_resnet,basic_ce_bn,0.5,0.0,,,,,"lr=0.001,ep=1,sz=64,aug=basic,norm=bn,loss=ce"
 2026-12-07 14:29:12,DU06,my_vit.pt,my_vit,daynight,1.0,1.0,,,,,
+2026-12-08 01:27:19,DU05,custom_y11s_bc1280.json,yolo11s.pt,custom_y11s_bc1280,,,0.8475,0.8061,0.9994,96.54,"imgsz=1280,ep=50,lr0=0.01"
